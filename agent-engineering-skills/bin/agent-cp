@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Global executable wrapper for the Agent Engineering Skills Control Plane CLI.
+# Resolves symlinks portably on macOS (BSD) and Linux without requiring readlink -f.
+
+set -euo pipefail
+
+SCRIPT_PATH="${BASH_SOURCE[0]}"
+while [ -L "$SCRIPT_PATH" ]; do
+  SCRIPT_DIR="$(cd -P "$(dirname "$SCRIPT_PATH")" && pwd)"
+  LINK_TARGET="$(readlink "$SCRIPT_PATH")"
+  case "$LINK_TARGET" in
+    /*) SCRIPT_PATH="$LINK_TARGET" ;;
+    *)  SCRIPT_PATH="$SCRIPT_DIR/$LINK_TARGET" ;;
+  esac
+done
+
+BIN_DIR="$(cd -P "$(dirname "$SCRIPT_PATH")" && pwd)"
+SUITE_ROOT="$(cd "$BIN_DIR/.." && pwd)"
+CP_SCRIPT="$SUITE_ROOT/skills/control-plane/scripts/control_plane.py"
+
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "[agent-cp] ERROR: python3 is required but not found in PATH." >&2
+  exit 1
+fi
+
+if [ ! -f "$CP_SCRIPT" ]; then
+  echo "[agent-cp] ERROR: control_plane.py not found at $CP_SCRIPT" >&2
+  exit 1
+fi
+
+exec python3 "$CP_SCRIPT" "$@"

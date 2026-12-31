@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "_comment": [
+    "Control Plane v2.0 — Claude Code Automated Guardrail Hooks Template",
+    "Quick Enable:",
+    "  1. Copy or merge the `hooks` block below into `~/.claude/settings.json` (global) or `<repo>/.claude/settings.json` (team).",
+    "  2. Ensure the 7 skills are symlinked into `~/.claude/skills/` (or `<repo>/.claude/skills/`):",
+    "     mkdir -p ~/.claude/skills && ln -snf /ABS/PATH/TO/agent-engineering-skills/skills/* ~/.claude/skills/",
+    "  3. Behavior:",
+    "     - PostToolUse (Edit/Write/MultiEdit on .py/.rs/.ts/.tsx/.js/.go/.c/.cpp): silently runs `hazard_radar.py` on the modified file and surfaces HIGH-severity bug primitives + incrementally refreshes `/tmp/.agent-atlas.db`.",
+    "     - PreToolUse (Bash `git push`): runs `dep_xray.py` + `diff_attack_surface.py` on the current workspace before pushing so circular imports and unreviewed high-risk diff surfaces are caught locally before CI."
+  ],
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 15,
+            "command": "python3 -c 'import json, os, subprocess, sys\npayload = json.load(sys.stdin)\ninp = payload.get(\"tool_input\") or {}\nfpath = inp.get(\"file_path\") or inp.get(\"path\") or \"\"\nexts = (\".py\", \".rs\", \".ts\", \".tsx\", \".js\", \".jsx\", \".go\", \".c\", \".cc\", \".cpp\")\nif not fpath or not fpath.endswith(exts) or not os.path.isfile(fpath) or \"benchmark/cases/\" in fpath:\n    sys.exit(0)\nroots = [\".claude/skills\", os.path.expanduser(\"~/.claude/skills\"), \"skills\", \"agent-engineering-skills/skills\"]\nradar = next((os.path.join(r, \"deep-debug/scripts/hazard_radar.py\") for r in roots if os.path.isfile(os.path.join(r, \"deep-debug/scripts/hazard_radar.py\"))), None)\natlas = next((os.path.join(r, \"symbol-atlas/scripts/symbol_atlas.py\") for r in roots if os.path.isfile(os.path.join(r, \"symbol-atlas/scripts/symbol_atlas.py\"))), None)\nif atlas:\n    subprocess.run([sys.executable, atlas, \"index\", fpath, \"--db\", \"/tmp/.agent-atlas.db\"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\nif radar:\n    res = subprocess.run([sys.executable, radar, fpath, \"--json\"], capture_output=True, text=True)\n    if res.returncode == 0 and res.stdout.strip():\n        highs = [f for f in json.loads(res.stdout).get(\"findings\", []) if f.get(\"severity\") == \"HIGH\"]\n        if highs:\n            sys.stderr.write(f\"[Agent X-Ray Hook] {len(highs)} HIGH hazard(s) detected in {fpath}:\\n\")\n            for h in highs[:5]:\n                ln, rid, ttl = h.get(\"line\"), h.get(\"rule_id\"), h.get(\"title\")\n                sys.stderr.write(f\"  - L{ln} [{rid}] {ttl}\\n\")\n'"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 20,
+            "command": "python3 -c 'import json, os, subprocess, sys\npayload = json.load(sys.stdin)\ncmd = ((payload.get(\"tool_input\") or {}).get(\"command\") or \"\").strip()\nif \"git push\" not in cmd:\n    sys.exit(0)\nroots = [\".claude/skills\", os.path.expanduser(\"~/.claude/skills\"), \"skills\", \"agent-engineering-skills/skills\"]\ndep = next((os.path.join(r, \"arch-guard/scripts/dep_xray.py\") for r in roots if os.path.isfile(os.path.join(r, \"arch-guard/scripts/dep_xray.py\"))), None)\nif dep:\n    res = subprocess.run([sys.executable, dep, \".\", \"--json\"], capture_output=True, text=True)\n    if res.returncode == 0 and res.stdout.strip():\n        cycles = int(json.loads(res.stdout).get(\"cycle_count\", 0))\n        if cycles > 0:\n            sys.stderr.write(f\"[Arch-Guard PrePush Gate] BLOCKED: {cycles} circular dependency SCC(s) detected. Run dep_xray.py before pushing.\\n\")\n            sys.exit(2)\n'"
+          }
+        ]
+      }
+    ]
+  }
+}

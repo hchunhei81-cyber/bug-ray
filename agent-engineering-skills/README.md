@@ -1,128 +1,120 @@
-# Proof-Driven Agent Engineering Skills Suite (`agent-engineering-skills`)
+# Proof-Driven Agent Engineering Skills Suite — Control Plane v2.0 (`agent-engineering-skills`)
 
 > **Turn Fast/Lightweight Coding Agents into Proof-Driven Senior Engineers.**  
-> Zero third-party dependencies (100% Python 3.8+ standard library) · Cross-agent compatible (**Claude Code**, **Cursor**, **Windsurf**, **Google Antigravity**) · Deterministic CLI verification gates.
+> **7 Production Engineering Skills** + **SQLite/FTS5 Call-Graph Atlas** + **Self-Evolving Rule Engine** + **CI & Local Hooks Guardrails** · 100% Python 3.8+ Standard Library (`0` `pip` packages) · Compatible with **Claude Code**, **Cursor**, **Windsurf**, and **Google Antigravity**.
 
 ---
 
-## Architecture Overview: Why "Proof-Driven" Skills?
+## Architecture Overview: Control Plane v2.0
 
-Most prompt-only skills tell an LLM *"please think carefully and don't introduce bugs."* Under tight latency budgets or long contexts, fast models ignore soft advice and revert to intuition guessing, single-run noise illusions, circular-import tangles, and unverified bulk edits.
+Prompt-only guidelines degrade rapidly under long contexts or fast models. **Control Plane v2.0** backs every engineering workflow with deterministic CLI analyzers, SQLite/FTS5 call graphs, adversarial exploit gates, and hot-pluggable rule evolution:
 
-This suite replaces soft advice with **four deterministic, tool-gated engineering protocols** backed by zero-dependency static analyzers, benchmark harnesses, and persistent JSON state machines:
+| # | Skill | Core Iron Law | Zero-Dep Python Engine | Eliminated Failure Mode |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | **[`deep-debug`](./skills/deep-debug/SKILL.md)** | **No Edit Without Red Proof** (`Fix` vs `Read-Only Audit` + `symbol-atlas` Phase 2 + Fast-Track) | `hotspot_xray.py` & `hazard_radar.py` (auto-loads `custom_rules.json`) | Intuition guessing, symptom masking (`?.` / empty `catch`), missed async races & GC orphan tasks |
+| 2 | **[`arch-guard`](./skills/arch-guard/SKILL.md)** | **Zero Net-New Circular Dependencies & Locked Public Contracts** | `dep_xray.py` (Tarjan SCC cycle detector + Fan-In/Fan-Out hubs) | Refactorings introducing `A -> B -> A` import cycles or silent contract breakage |
+| 3 | **[`perf-xray`](./skills/perf-xray/SKILL.md)** | **No Baseline Benchmark, No Optimization Edit** | `bench_runner.py` (P50/P95/StdDev + Peak RSS/Heap + Welch's $t$-test) | Single-run jitter illusions & latency micro-optimizations that leak memory |
+| 4 | **[`safe-migrator`](./skills/safe-migrator/SKILL.md)** | **Manifest First -> Small Atomic Batches -> Verify or Rollback** | `migration_tracker.py` (`.migration_state.json` state machine) | 50-file big-bang edits leaving half-migrated stragglers and unrecoverable compile cascades |
+| 5 | **[`symbol-atlas`](./skills/symbol-atlas/SKILL.md)** | **Index Once (`mtime+size`), Query Callers/Callees/State Writers Structurally** | `symbol_atlas.py` (`sqlite3` + FTS5 `.agent-atlas.db` incremental graph) | Token-burning blind `grep` sweeps that miss 3-hop call chains and shared-state mutation sites |
+| 6 | **[`red-team-reviewer`](./skills/red-team-reviewer/SKILL.md)** | **Zero Trust in Author Claims; Survive 3 Live `/tmp` Sabotage Rounds** | `diff_attack_surface.py` (extracts diff signatures, inputs, `await` yields & state writes) | Polite "LGTM" reviews that miss race windows, falsy boundaries, and partial-failure state tearing |
+| 7 | **[`skill-evolver`](./skills/skill-evolver/SKILL.md)** | **Crystallize Every Bug Fix into a TP/FP-Verified Static Rule** | `evolve_rule.py` (positive/negative sample gate -> hot-plugs `custom_rules.json` + `bug-archetypes.md`) | Fixing the same class of production bug repeatedly without institutionalizing static detection |
 
-| Skill | Core Iron Law | Bundled Zero-Dep Python Engine | Eliminated AI Failure Mode |
-| :--- | :--- | :--- | :--- |
-| **[`deep-debug`](./skills/deep-debug/SKILL.md)** | **No Edit Without Red Proof** (plus `Fix` vs `Read-Only Audit` mode switch & Fast-Track exit) | `hotspot_xray.py` (AST complexity + 30d Git churn) & `hazard_radar.py` (Python AST + Rust/TS/Go/C hazard primitives) | Premature intuition patches, symptom masking (`?.` / empty `catch`), missed async races & GC orphan tasks |
-| **[`arch-guard`](./skills/arch-guard/SKILL.md)** | **Zero Net-New Circular Dependencies & Locked Public Contracts** | `dep_xray.py` (Tarjan SCC cycle extractor + Fan-In/Fan-Out & Instability $I$ analyzer for Py/JS/TS/Rust/C) | Refactorings that introduce hidden `A -> B -> A` import cycles or break downstream callers |
-| **[`perf-xray`](./skills/perf-xray/SKILL.md)** | **No Baseline Benchmark, No Optimization Edit** | `bench_runner.py` (Warmup + Mean/P50/P95/StdDev + Peak RSS/Heap + two-sample Welch's $t$-test) | Speculative micro-optimizations based on single-run jitter or latency wins that leak memory |
-| **[`safe-migrator`](./skills/safe-migrator/SKILL.md)** | **Manifest First -> Small Atomic Batches -> Verify or Rollback** | `migration_tracker.py` (`.migration_state.json` state machine: `init` / `next-batch` / `mark-done` / `status` / `rollback`) | 50-file "big-bang" migrations leaving half-migrated stragglers and unrecoverable compile cascades |
+### DevSecOps Automation Infrastructure
+- **GitHub Actions PR Gate**: [`.github/workflows/agent-xray-gate.yml`](./.github/workflows/agent-xray-gate.yml) blocks PRs introducing circular dependencies or unexempted `HIGH` hazard primitives on changed files and posts a Markdown attack-surface summary.
+- **Claude Code Silent Guardrail Hooks**: [`hooks/claude-code-settings.example.json`](./hooks/claude-code-settings.example.json) runs `hazard_radar.py` + incremental `symbol_atlas.py` indexing automatically on file edits (`PostToolUse`) and checks `dep_xray.py` cycles before `git push` (`PreToolUse`).
 
 ---
 
-## Directory Layout
+## Full Repository Tree
 
 ```text
 agent-engineering-skills/
 ├── README.md
+├── .github/
+│   └── workflows/
+│       └── agent-xray-gate.yml                # PR incremental hazard & circular-dependency gate
+├── hooks/
+│   └── claude-code-settings.example.json      # Claude Code PostToolUse / PrePush hook template
 ├── skills/
-│   ├── deep-debug/
+│   ├── deep-debug/                            # [Skill 1] Proof-driven debugging (v2 + symbol-atlas + custom_rules)
 │   │   ├── SKILL.md
 │   │   ├── scripts/
 │   │   │   ├── hotspot_xray.py
 │   │   │   └── hazard_radar.py
 │   │   └── references/
 │   │       └── bug-archetypes.md
-│   ├── arch-guard/
+│   ├── arch-guard/                            # [Skill 2] Architectural boundary & Tarjan cycle guard
 │   │   ├── SKILL.md
 │   │   └── scripts/
 │   │       └── dep_xray.py
-│   ├── perf-xray/
+│   ├── perf-xray/                             # [Skill 3] Statistical A/B latency & RSS benchmark hunter
 │   │   ├── SKILL.md
 │   │   └── scripts/
 │   │       └── bench_runner.py
-│   └── safe-migrator/
+│   ├── safe-migrator/                         # [Skill 4] Batched atomic repo migration & rollback tracker
+│   │   ├── SKILL.md
+│   │   └── scripts/
+│   │       └── migration_tracker.py
+│   ├── symbol-atlas/                          # [Skill 5] SQLite + FTS5 cross-file symbol & call-graph engine
+│   │   ├── SKILL.md
+│   │   └── scripts/
+│   │       └── symbol_atlas.py
+│   ├── red-team-reviewer/                     # [Skill 6] Hostile diff attack-surface & 3-round exploit reviewer
+│   │   ├── SKILL.md
+│   │   └── scripts/
+│   │       └── diff_attack_surface.py
+│   └── skill-evolver/                         # [Skill 7] TP/FP-validated rule hot-plug & post-mortem evolver
 │       ├── SKILL.md
 │       └── scripts/
-│           └── migration_tracker.py
+│           └── evolve_rule.py
 └── benchmark/
     ├── README.md
     ├── cases/
     │   ├── case01_async_race.py
     │   ├── case02_mutable_leak.py
     │   └── case03_falsy_boundary.py
-    └── run_self_test.py
+    └── run_self_test.py                       # 10/10 end-to-end verification suite
 ```
 
 ---
 
-## Cross-Agent Installation Guide
+## Global Installation (All 7 Skills)
 
-All scripts rely strictly on Python 3.8+ stdlib—**no `pip install` or virtual environment required**. Furthermore, every `SKILL.md` includes **Path-Resilient Discovery** (`find . ~/.claude ~/.cursor ~/.codeium ~/.windsurf ~/.gemini ...`) with graceful `rg` + `git log` fallback.
-
-### 1. Claude Code (`~/.claude/skills/`)
-Mount all 4 skills globally for every Claude Code session:
-
+### Claude Code (`~/.claude/skills/` + Hooks)
 ```bash
 mkdir -p ~/.claude/skills
-ln -snf "$(pwd)/skills/deep-debug"    ~/.claude/skills/deep-debug
-ln -snf "$(pwd)/skills/arch-guard"    ~/.claude/skills/arch-guard
-ln -snf "$(pwd)/skills/perf-xray"     ~/.claude/skills/perf-xray
-ln -snf "$(pwd)/skills/safe-migrator" ~/.claude/skills/safe-migrator
+for s in deep-debug arch-guard perf-xray safe-migrator symbol-atlas red-team-reviewer skill-evolver; do
+  ln -snf "$(pwd)/skills/$s" "$HOME/.claude/skills/$s"
+done
+# Optional: merge hooks/claude-code-settings.example.json into ~/.claude/settings.json
 ```
-*(Or copy/symlink `skills/*` into `<your-repo>/.claude/skills/` for project-scoped team sharing.)*
 
-### 2. Cursor (`~/.cursor/skills/` or `.cursor/rules/`)
-- **Cursor Agent Skills (Global)**:
-  ```bash
-  mkdir -p ~/.cursor/skills
-  for s in deep-debug arch-guard perf-xray safe-migrator; do
-    ln -snf "$(pwd)/skills/$s" "$HOME/.cursor/skills/$s"
-  done
-  ```
-- **Project-Scoped `.cursor/rules/`**: Reference or symlink each `SKILL.md` as `<repo>/.cursor/rules/<skill-name>.mdc` when sharing rules via Git.
-
-### 3. Windsurf (`~/.codeium/windsurf/skills/` or `.windsurf/skills/`)
+### Cursor (`~/.cursor/skills/`)
 ```bash
-mkdir -p ~/.codeium/windsurf/skills
-for s in deep-debug arch-guard perf-xray safe-migrator; do
-  ln -snf "$(pwd)/skills/$s" "$HOME/.codeium/windsurf/skills/$s"
+mkdir -p ~/.cursor/skills
+for s in deep-debug arch-guard perf-xray safe-migrator symbol-atlas red-team-reviewer skill-evolver; do
+  ln -snf "$(pwd)/skills/$s" "$HOME/.cursor/skills/$s"
 done
 ```
 
-### 4. Google Antigravity (`~/.gemini/config/skills/` or `.agents/skills/`)
+### Windsurf & Google Antigravity
 ```bash
+# Windsurf
+mkdir -p ~/.codeium/windsurf/skills
+for s in deep-debug arch-guard perf-xray safe-migrator symbol-atlas red-team-reviewer skill-evolver; do
+  ln -snf "$(pwd)/skills/$s" "$HOME/.codeium/windsurf/skills/$s"
+done
+
+# Google Antigravity
 mkdir -p ~/.gemini/config/skills
-for s in deep-debug arch-guard perf-xray safe-migrator; do
+for s in deep-debug arch-guard perf-xray safe-migrator symbol-atlas red-team-reviewer skill-evolver; do
   ln -snf "$(pwd)/skills/$s" "$HOME/.gemini/config/skills/$s"
 done
 ```
 
 ---
 
-## Real-World Comparison: Bare Fast Model vs Proof-Driven Suite
-
-### Example A — Intermittent Race & Orphan Task (`deep-debug`)
-- **Bare Model Behavior**: Reads `InvoiceDispatcher.create_invoice`, misses that `discount_cents=0` is clobbered by `discount_cents or self.default_discount_cents`, misses that `asyncio.create_task(...)` has no strong reference and gets reaped by Python GC mid-`await`, and slaps a `try/except` around webhook delivery.
-- **With `deep-debug`**:
-  1. `hazard_radar.py` immediately flags `PY-AST-FALSY-OR-TRAP` (Axis 4) and `PY-AST-ORPHAN-TASK` (Axis 5) with exact line numbers.
-  2. Model runs Phase 4 reproduction (`--repro`), observes deterministic **RED** assertions, replaces `or` with explicit `is not None` checks, binds tasks to `self._bg_tasks: set[asyncio.Task]` with `add_done_callback(discard)`, and proves **GREEN**.
-
-### Example B — Monolith Module Split (`arch-guard`)
-- **Bare Model Behavior**: Splits `billing.py` into `orders.py` and `discounts.py` that import each other at module top-level, triggering `ImportError: cannot import name ... from partially initialized module`.
-- **With `arch-guard`**: Captures baseline DAG via `dep_xray.py`, extracts shared types into leaf `models.py`, and verifies `Circular SCCs: 0` post-refactor.
-
-### Example C — Hot-Path Optimization (`perf-xray`)
-- **With `perf-xray`**: Runs `bench_runner.py --py-baseline mod.py:v1 --py-candidate mod.py:v2 --runs 10`, verifying `25.4x` speedup (`Welch t = +42.8`, `SIGNIFICANT_FASTER`) and checking `Peak Heap (KB)` delta before committing.
-
-### Example D — 120-File SDK Upgrade (`safe-migrator`)
-- **With `safe-migrator`**: Initializes `.migration_state.json` in 5-file batches, runs `pytest` / `tsc --noEmit` on every `mark-done`, and automatically rolls back Batch #7 via `migration_tracker.py rollback` when a macro edge case fails compilation—keeping Batches #1–#6 intact.
-
----
-
-## Quick Verification & Benchmark Range
-
-Run the complete self-verification suite (validates all 5 CLI engines in JSON & table modes, tests Tarjan cycle detection, runs statistical A/B benchmarking, exercises migration rollback, and triggers all 3 RED bug reproduction targets):
+## Automated 10/10 Self-Verification
 
 ```bash
 python3 benchmark/run_self_test.py

@@ -73,9 +73,20 @@ Select the **top 1–3 highest-risk functions/files** from X-Ray output + sympto
 
 ---
 
-## Phase 2: Call-Chain & Ownership Boundary Mapping
+## Phase 2: Call-Chain & Ownership Boundary Mapping (`symbol-atlas` First)
 
-Trace real data flow around your anchor functions:
+Do NOT waste tokens grepping blindly across large repositories. Query the **Symbol-Atlas** SQLite call-graph first, then read only the exact `file:line-end_line` slices:
+
+0. **Symbol-Atlas Graph Lookup (Preferred Entry)**:
+   ```bash
+   ATLAS_SCRIPT=$(find . ~/.claude ~/.cursor ~/.codeium ~/.windsurf ~/.gemini -path "*/symbol-atlas/scripts/symbol_atlas.py" 2>/dev/null | head -n 1)
+   if [ -n "$ATLAS_SCRIPT" ]; then
+     python3 "$ATLAS_SCRIPT" index <target_path> --db /tmp/.agent-atlas.db
+     python3 "$ATLAS_SCRIPT" query <anchor_function> --db /tmp/.agent-atlas.db
+     python3 "$ATLAS_SCRIPT" writers <suspect_state_var> --db /tmp/.agent-atlas.db
+   fi
+   ```
+   *(If `symbol_atlas.py` is absent, fall back cleanly to `rg` + ranged file reads.)*
 
 1. **Upstream Callers**: Locate call sites and verify:
    - Can two callers invoke this concurrently or out of order?

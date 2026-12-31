@@ -253,6 +253,48 @@ REGEX_RULES: List[RegexRule] = [
 ]
 
 
+CUSTOM_RULES_FILENAME = "custom_rules.json"
+
+
+def load_custom_regex_rules(custom_json_path: Optional[Path] = None) -> List[RegexRule]:
+    """Hot-load evolved rules from `custom_rules.json` (populated by `skill-evolver`) without editing core code."""
+    cpath = custom_json_path or (Path(__file__).resolve().parent / CUSTOM_RULES_FILENAME)
+    if not cpath.exists():
+        return []
+    try:
+        payload = json.loads(cpath.read_text(encoding="utf-8"))
+        entries = payload.get("rules", payload) if isinstance(payload, dict) else payload
+        if not isinstance(entries, list):
+            return []
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"[hazard_radar] WARNING: Failed to parse {cpath}: {exc}", file=sys.stderr)
+        return []
+
+    loaded: List[RegexRule] = []
+    for item in entries:
+        if not isinstance(item, dict):
+            continue
+        try:
+            flags = re.MULTILINE if item.get("multiline") else 0
+            compiled = re.compile(str(item["pattern"]), flags)
+            langs = tuple(str(x).lower() for x in item.get("langs", ["py", "js", "rs", "go", "c"]))
+            loaded.append(
+                RegexRule(
+                    rule_id=str(item["rule_id"]),
+                    severity=str(item.get("severity", "HIGH")).upper(),
+                    axis=str(item.get("axis", "Axis 3: Failure & State Tearing")),
+                    langs=langs,
+                    pattern=compiled,
+                    title=str(item["title"]),
+                    explanation=str(item.get("explanation", "Custom evolved hazard rule.")),
+                    multiline=bool(item.get("multiline", False)),
+                )
+            )
+        except (KeyError, re.error) as exc:
+            print(f"[hazard_radar] WARNING: Skipping invalid custom rule in {cpath}: {exc}", file=sys.stderr)
+    return loaded
+
+
 def collapse_snippet(lines: List[str], lineno: int, span: int = 1, max_chars: int = 115) -> str:
     start = max(0, lineno - 1)
     end = min(len(lines), start + max(1, span))
@@ -540,7 +582,13 @@ def scan_python_ast(fpath: Path, rel_path: str) -> List[HazardFinding]:
     return findings
 
 
-def scan_regex_file(fpath: Path, lang: str, rel_path: str) -> List[HazardFinding]:
+def scan_regex_file(
+    fpath: Path,
+    lang: str,
+    rel_path: str,
+    extra_rules: Optional[List[RegexRule]] = None,
+    only_extra: bool = False,
+) -> List[HazardFinding]:
     try:
         if fpath.stat().st_size > 1_500_000:
             return []
@@ -550,8 +598,9 @@ def scan_regex_file(fpath: Path, lang: str, rel_path: str) -> List[HazardFinding
 
     lines = content.splitlines()
     findings: List[HazardFinding] = []
+    active_rules = list(extra_rules or []) if only_extra else (REGEX_RULES + list(extra_rules or []))
 
-    for rule in REGEX_RULES:
+    for rule in active_rules:
         if lang not in rule.langs:
             continue
         if rule.multiline:
@@ -621,6 +670,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     )
     parser.add_argument("target_path", nargs="?", default=".", help="Target file or directory to scan.")
     parser.add_argument("--limit", type=int, default=30, help="Max findings to display (default: 30).")
+    parser.add_argument(
+        "--custom-rules",
+        default=None,
+        help="Optional path to custom_rules.json (defaults to <script_dir>/custom_rules.json if present).",
+    )
     parser.add_argument("--json", action="store_true", help="Output structured JSON.")
     args = parser.parse_args(argv)
 
@@ -633,6 +687,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"[hazard_radar] ERROR: {err_msg}", file=sys.stderr)
         return 1
 
+    custom_path = Path(args.custom_rules).resolve() if args.custom_rules else None
+    custom_rules = load_custom_regex_rules(custom_path)
+
     cwd = Path.cwd().resolve()
     scanned_files = 0
     findings: List[HazardFinding] = []
@@ -642,8 +699,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         rel_display = format_rel_path(fpath, cwd)
         if lang == "py":
             findings.extend(scan_python_ast(fpath, rel_display))
+            if custom_rules:
+                findings.extend(scan_regex_file(fpath, lang, rel_display, extra_rules=custom_rules, only_extra=True))
         else:
-            findings.extend(scan_regex_file(fpath, lang, rel_display))
+            findings.extend(scan_regex_file(fpath, lang, rel_display, extra_rules=custom_rules))
 
     # Deduplicate identical (file, line, rule_id)
     seen: Set[Tuple[str, int, str]] = set()
