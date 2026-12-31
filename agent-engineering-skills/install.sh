@@ -2,7 +2,7 @@
 # Proof-Driven Agent Engineering Skills Suite — Cross-Platform Installer (install.sh)
 # Supports:
 #   1. Local repo install (when executed next to ./skills/)
-#   2. Remote one-click install (`curl -fsSL https://raw.githubusercontent.com/hchunhei81-cyber/agent-engineering-skills/main/install.sh | bash`)
+#   2. Remote one-click install (`curl -fsSL https://raw.githubusercontent.com/hchunhei81-cyber/bug-ray/main/agent-engineering-skills/install.sh | bash`)
 #   3. Idempotent symlink mounting across Claude Code, Cursor, Google Antigravity, Windsurf, and ~/.agents/skills/
 #   4. Global CLI registration (`~/.local/bin/agent-cp` and `/usr/local/bin/agent-cp` when writable)
 #   5. `--repo <owner/repo>`, `--with-hooks`, `--project-rules`, `--uninstall`, `--target-dir <dir>`

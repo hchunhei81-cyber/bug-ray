@@ -85,17 +85,17 @@ agent-engineering-skills/
 Automatically downloads the suite, mounts all **8 skills** across **Claude Code, Cursor, Google Antigravity, Windsurf, and `~/.agents/skills/`**, and registers the global `agent-cp` CLI command in `~/.local/bin/agent-cp`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/hchunhei81-cyber/agent-engineering-skills/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/hchunhei81-cyber/bug-ray/main/agent-engineering-skills/install.sh | bash
 ```
 
 With optional Claude Code hooks or project-level Cursor rules:
 ```bash
-curl -fsSL https://raw.githubusercontent.com/hchunhei81-cyber/agent-engineering-skills/main/install.sh | bash -s -- --with-hooks --project-rules
+curl -fsSL https://raw.githubusercontent.com/hchunhei81-cyber/bug-ray/main/agent-engineering-skills/install.sh | bash -s -- --with-hooks --project-rules
 ```
 
 To uninstall cleanly:
 ```bash
-curl -fsSL https://raw.githubusercontent.com/hchunhei81-cyber/agent-engineering-skills/main/install.sh | bash -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/hchunhei81-cyber/bug-ray/main/agent-engineering-skills/install.sh | bash -s -- --uninstall
 ```
 
 ### Local Repo Install
