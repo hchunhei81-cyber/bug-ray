@@ -1,141 +1,147 @@
-# Bug-Ray (`bug-ray`)
+# Proof-Driven Agent Engineering Skills Suite — Control Plane v2.0 (`agent-engineering-skills`)
 
-> **X-Ray Deep Debugging for Google Antigravity** — Empowering fast, lightweight models (e.g., *Helium* / *Flash*) to uncover subtle, production-grade bugs normally caught only by heavy reasoning models (e.g., *Carbon*).
-
-[![Antigravity Native Plugin](https://img.shields.io/badge/Antigravity-Native_Plugin-38BDF8)](#installation)
-[![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero_(Python_3_Stdlib)-22C55E)](#bundled-static-x-ray-scanners)
-[![License: MIT](https://img.shields.io/badge/License-MIT-F43F5E)](./LICENSE)
+> **Turn Fast/Lightweight Coding Agents into Proof-Driven Senior Engineers.**  
+> **8 Production Engineering Skills** (`control-plane` + 7 specialized protocols) + **One-Click Installer (`install.sh`)** + **Unified CLI (`agent-cp`)** + **SQLite/FTS5 Call-Graph Atlas** + **Self-Evolving Rule Engine** + **CI & Local Hooks Guardrails** · 100% Python 3.8+ Standard Library (`0` `pip` packages) · Compatible with **Claude Code**, **Cursor**, **Windsurf**, and **Google Antigravity**.
 
 ---
 
-## Why Bug-Ray Exists (Design Philosophy)
+## Architecture Overview: Control Plane v2.0
 
-Heavy reasoning models excel at deep debugging because they implicitly spend thousands of hidden thinking tokens simulating concurrent interleavings, tracing upstream/downstream ownership, and falsifying their own first impressions.
+Prompt-only guidelines degrade rapidly under long contexts or fast models. **Control Plane v2.0** backs every engineering workflow with deterministic CLI analyzers, SQLite/FTS5 call graphs, adversarial exploit gates, and hot-pluggable rule evolution:
 
-Lightweight, low-latency models fail on subtle bugs due to **four predictable cognitive shortcuts**:
+| # | Skill | Core Iron Law | Zero-Dep Python Engine | Eliminated Failure Mode |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | **[`deep-debug`](./skills/deep-debug/SKILL.md)** | **No Edit Without Red Proof** (`Fix` vs `Read-Only Audit` + `symbol-atlas` Phase 2 + Fast-Track) | `hotspot_xray.py` & `hazard_radar.py` (auto-loads `custom_rules.json`) | Intuition guessing, symptom masking (`?.` / empty `catch`), missed async races & GC orphan tasks |
+| 2 | **[`arch-guard`](./skills/arch-guard/SKILL.md)** | **Zero Net-New Circular Dependencies & Locked Public Contracts** | `dep_xray.py` (Tarjan SCC cycle detector + Fan-In/Fan-Out hubs) | Refactorings introducing `A -> B -> A` import cycles or silent contract breakage |
+| 3 | **[`perf-xray`](./skills/perf-xray/SKILL.md)** | **No Baseline Benchmark, No Optimization Edit** | `bench_runner.py` (P50/P95/StdDev + Peak RSS/Heap + Welch's $t$-test) | Single-run jitter illusions & latency micro-optimizations that leak memory |
+| 4 | **[`safe-migrator`](./skills/safe-migrator/SKILL.md)** | **Manifest First -> Small Atomic Batches -> Verify or Rollback** | `migration_tracker.py` (`.migration_state.json` state machine) | 50-file big-bang edits leaving half-migrated stragglers and unrecoverable compile cascades |
+| 5 | **[`symbol-atlas`](./skills/symbol-atlas/SKILL.md)** | **Index Once (`mtime+size`), Query Callers/Callees/State Writers Structurally** | `symbol_atlas.py` (`sqlite3` + FTS5 `.agent-atlas.db` incremental graph) | Token-burning blind `grep` sweeps that miss 3-hop call chains and shared-state mutation sites |
+| 6 | **[`red-team-reviewer`](./skills/red-team-reviewer/SKILL.md)** | **Zero Trust in Author Claims; Survive 3 Live `/tmp` Sabotage Rounds** | `diff_attack_surface.py` (extracts diff signatures, inputs, `await` yields & state writes) | Polite "LGTM" reviews that miss race windows, falsy boundaries, and partial-failure state tearing |
+| 7 | **[`skill-evolver`](./skills/skill-evolver/SKILL.md)** | **Crystallize Every Bug Fix into a TP/FP-Verified Static Rule** | `evolve_rule.py` (positive/negative sample gate -> hot-plugs `custom_rules.json` + `bug-archetypes.md`) | Fixing the same class of production bug repeatedly without institutionalizing static detection |
+| 8 | **[`control-plane`](./skills/control-plane/SKILL.md)** | **One Command (`agent-cp`) to Orchestrate the Entire Suite** | `control_plane.py` (`audit` / `gate` / `inspect` + pass-through `evolve` / `bench` / `migrate`) | Running 7 disconnected scripts manually during complex debugging, refactors, or PR checks |
 
-| Lightweight Model Failure Mode | Typical Consequence | How `bug-ray` Eliminates It |
-| :--- | :--- | :--- |
-| **1. Premature Intuition** | Patches the first suspicious line without reading callers or callees. | **Phase 1 & 2 Gate**: Forces zero-dependency X-Ray scanning + mandatory upstream caller & downstream consumer tracing via local tools. |
-| **2. Single-Step Horizon** | Fails to track state across `await` yields, callbacks, or shared object references. | **Phase 3 Adversarial Matrix**: Externalizes reasoning across 6 axes (Concurrency/TOCTOU, Reference Aliasing, Partial-Failure Tearing, Falsy/Boundary Coercion, Resource Leaks, Idempotency). |
-| **3. Confirmation Bias** | Locks onto one guess and rationalizes everything around it. | **Competing Hypotheses Rule**: Requires $\ge 2$ explicit hypotheses (`H1`, `H2`) and forces active falsification. |
-| **4. Hallucinated / Symptom-Masking Fixes** | Adds `?.`, `|| default`, or `try {} catch {}` without proving the bug existed—hiding crashes while corrupting state. | **Phase 4 Red-to-Green Iron Law**: Strictly forbids editing production code until a minimal reproduction test/script **visibly fails (RED)** for the hypothesized root cause. |
-
-Instead of hoping a fast model "thinks harder", **Bug-Ray turns implicit reasoning into an explicit, tool-enforced execution protocol**.
+### DevSecOps Automation Infrastructure
+- **GitHub Actions PR Gate**: [`.github/workflows/agent-xray-gate.yml`](./.github/workflows/agent-xray-gate.yml) blocks PRs introducing circular dependencies or unexempted `HIGH` hazard primitives on changed files and posts a Markdown attack-surface summary.
+- **Claude Code Silent Guardrail Hooks**: [`hooks/claude-code-settings.example.json`](./hooks/claude-code-settings.example.json) runs `hazard_radar.py` + incremental `symbol_atlas.py` indexing automatically on file edits (`PostToolUse`) and checks `dep_xray.py` cycles before `git push` (`PreToolUse`).
 
 ---
 
-## Repository Structure
+## Full Repository Tree
 
 ```text
-bug-ray/
-├── plugin.json                                     # Native Antigravity plugin manifest
-├── README.md                                       # Documentation, philosophy & usage guide
-├── LICENSE                                         # MIT License
-├── assets/
-│   └── logo.svg                                    # High-contrast square vector icon (dark/light safe)
-└── skills/
-    └── deep-debug/
-        ├── SKILL.md                                # 5-phase gated debugging protocol (< 8 KB lean context)
-        ├── references/
-        │   └── bug-archetypes.md                   # On-demand deep-bug traps & canonical fixes
-        └── scripts/
-            ├── hotspot_xray.py                     # AST/structural cyclomatic, nesting & async-yield ranker
-            └── hazard_radar.py                     # Multi-language high-risk bug pattern scanner
+agent-engineering-skills/
+├── README.md
+├── .github/
+│   └── workflows/
+│       └── agent-xray-gate.yml                # PR incremental hazard & circular-dependency gate
+├── hooks/
+│   └── claude-code-settings.example.json      # Claude Code PostToolUse / PrePush hook template
+├── skills/
+│   ├── deep-debug/                            # [Skill 1] Proof-driven debugging (v2 + symbol-atlas + custom_rules)
+│   │   ├── SKILL.md
+│   │   ├── scripts/
+│   │   │   ├── hotspot_xray.py
+│   │   │   └── hazard_radar.py
+│   │   └── references/
+│   │       └── bug-archetypes.md
+│   ├── arch-guard/                            # [Skill 2] Architectural boundary & Tarjan cycle guard
+│   │   ├── SKILL.md
+│   │   └── scripts/
+│   │       └── dep_xray.py
+│   ├── perf-xray/                             # [Skill 3] Statistical A/B latency & RSS benchmark hunter
+│   │   ├── SKILL.md
+│   │   └── scripts/
+│   │       └── bench_runner.py
+│   ├── safe-migrator/                         # [Skill 4] Batched atomic repo migration & rollback tracker
+│   │   ├── SKILL.md
+│   │   └── scripts/
+│   │       └── migration_tracker.py
+│   ├── symbol-atlas/                          # [Skill 5] SQLite + FTS5 cross-file symbol & call-graph engine
+│   │   ├── SKILL.md
+│   │   └── scripts/
+│   │       └── symbol_atlas.py
+│   ├── red-team-reviewer/                     # [Skill 6] Hostile diff attack-surface & 3-round exploit reviewer
+│   │   ├── SKILL.md
+│   │   └── scripts/
+│   │       └── diff_attack_surface.py
+│   └── skill-evolver/                         # [Skill 7] TP/FP-validated rule hot-plug & post-mortem evolver
+│       ├── SKILL.md
+│       └── scripts/
+│           └── evolve_rule.py
+└── benchmark/
+    ├── README.md
+    ├── cases/
+    │   ├── case01_async_race.py
+    │   ├── case02_mutable_leak.py
+    │   └── case03_falsy_boundary.py
+    └── run_self_test.py                       # 10/10 end-to-end verification suite
 ```
-
-> **Progressive Disclosure by Design**: `SKILL.md` is intentionally kept compact (~7.5 KB) so activating `/deep-debug` preserves context budget, while detailed language-specific bug patterns live in `references/bug-archetypes.md` and are loaded only when needed.
 
 ---
 
-## How the 5-Phase `deep-debug` Workflow Operates
+## One-Click Installation (All 8 Skills + `agent-cp` CLI)
 
-```mermaid
-flowchart LR
-    P1["Phase 1: Static X-Ray\nhotspot_xray + hazard_radar"] --> P2["Phase 2: Call-Chain Map\nUpstream Callers & Downstream Callees"]
-    P2 --> P3["Phase 3: 6-Axis Matrix\n>=2 Competing Hypotheses"]
-    P3 --> P4{"Phase 4: Repro Gate\nDoes Minimal Test FAIL?"}
-    P4 -- "No (Passes)" --> P2
-    P4 -- "Yes (RED Proven)" --> P5["Phase 5: Surgical Fix\nInvariant Restore + GREEN Verify"]
-```
-
-1. **Phase 1 — Automated Triage & Blast-Radius X-Ray**: Runs `hotspot_xray.py` and `hazard_radar.py` to mathematically rank high-risk functions instead of reading files at random.
-2. **Phase 2 — Call-Chain & Ownership Mapping**: Uses local search and ranged file reads to inspect at least one upstream caller and one downstream consumer.
-3. **Phase 3 — Six-Axis Adversarial State Matrix**: Evaluates temporal/async races, shallow-copy/reference mutation, mid-flight exception tearing, falsy-zero (`0` vs `null`) coercion, resource lifecycle leaks, and duplicate-event idempotency.
-4. **Phase 4 — Minimal Red-to-Green Reproduction Gate**: Writes and executes a deterministic failing test (e.g., `Promise.all` / `asyncio.gather` barrier for race conditions) **before** any production code edit is allowed.
-5. **Phase 5 — Surgical Root-Cause Fix**: Fixes the broken invariant (not the surface symptom), verifies the repro turns GREEN, and checks neighboring tests for regressions.
-
----
-
-## Bundled Static X-Ray Scanners
-
-Both scripts use **100% Python 3 standard library** (zero `pip` installs) and support **Python, JavaScript/TypeScript, Go, Rust, and Java/Kotlin**.
-
-### 1. `hotspot_xray.py` — Cognitive & Async Tear Hotspot Locator
-Uses Python's native `ast` module (for `.py`) and a structural brace/control-flow analyzer (for `.ts/.js/.go/.rs/.java/.kt`) to score every function by cyclomatic branching, maximum nesting depth, `await`/channel yield density, and fragmented early exits:
+### Remote One-Click Install (Recommended)
+Automatically downloads the suite, mounts all **8 skills** across **Claude Code, Cursor, Google Antigravity, Windsurf, and `~/.agents/skills/`**, and registers the global `agent-cp` CLI command in `~/.local/bin/agent-cp`:
 
 ```bash
-python3 skills/deep-debug/scripts/hotspot_xray.py ./src --top 10
+curl -fsSL https://raw.githubusercontent.com/hchunhei81-cyber/bug-ray/main/install.sh | bash
 ```
 
-Flags signals such as `[DEEP_NESTING(5)]`, `[MULTI_AWAIT_TEAR_RISK(3)]`, `[UNPROTECTED_ASYNC]`, and `[FRAGMENTED_EXITS(6)]`.
-
-### 2. `hazard_radar.py` — Subtle Bug Archetype Scanner
-Scans for 20+ high-signal latent bug signatures across 5 categories (`SILENT_FAILURE`, `ASYNC_RACE`, `STATE_MUTATION`, `RESOURCE_LEAK`, `BOUNDARY_COERCION`):
-
+With optional Claude Code hooks or project-level Cursor rules:
 ```bash
-python3 skills/deep-debug/scripts/hazard_radar.py ./src --severity HIGH
+curl -fsSL https://raw.githubusercontent.com/hchunhei81-cyber/bug-ray/main/install.sh | bash -s -- --with-hooks --project-rules
 ```
 
-Catches traps like:
-- `Array.prototype.forEach(async ...)` & `new Promise(async ...)`
-- Check-then-`await` TOCTOU windows on shared instance/cache state
-- Untracked `asyncio.create_task(...)` (weak-ref GC bug) & Python mutable default arguments (`=[]`, `={}`)
-- Empty `catch {}` / `.catch(() => null)` / `except: pass` silent failures
-- Go `defer` inside `for` loops & ignored error returns
-- Falsy numeric overrides (`offset || 10` / `timeout or 30` clobbering legitimate `0`)
-- In-place `.sort()` / `.splice()` and shallow-copy nested reference aliasing
+To uninstall cleanly:
+```bash
+curl -fsSL https://raw.githubusercontent.com/hchunhei81-cyber/bug-ray/main/install.sh | bash -s -- --uninstall
+```
+
+### Local Repo Install
+```bash
+./install.sh
+```
 
 ---
 
-## Installation
+## Quick Command Cheat Sheet
 
-### Option A: Workspace Plugin (Team / Project Scoped)
-Clone or submodule `bug-ray` into `.agents/plugins/bug-ray` inside any project repository:
+### Inside AI Chat (Slash Commands)
+| Command | Purpose |
+| :--- | :--- |
+| `/control-plane <task>` | Master orchestrator — chains the right subset of all 7 protocols automatically |
+| `/deep-debug <issue>` | Hunt subtle bugs (races, tearing, leaks, boundaries) with mandatory RED repro before edits |
+| `/arch-guard <refactor>` | Safe refactoring with Tarjan cycle baseline & contract locking |
+| `/perf-xray <target>` | Proof-driven optimization with P50/P95/RSS baseline & Welch's t-test |
+| `/safe-migrator <goal>` | Batched atomic repo migration with per-batch verify & rollback |
+| `/symbol-atlas <symbol>` | Cross-file symbol definitions, 3-hop callers/callees & shared-state writers |
+| `/red-team-reviewer` | Hostile 3-round `/tmp` sabotage review on current `git diff` |
+| `/skill-evolver` | Turn a bug fix into a TP/FP-verified rule in `custom_rules.json` |
 
+### In Terminal (`agent-cp` Unified CLI)
 ```bash
-mkdir -p .agents/plugins
-git clone https://github.com/<your-org>/bug-ray.git .agents/plugins/bug-ray
+# 1. Full 4-engine health audit (symbol-atlas + hotspot_xray + hazard_radar + dep_xray -> 0-100 score)
+agent-cp audit .
+agent-cp audit ./src --json
+
+# 2. Pre-commit / PR gate (zero cycles + zero HIGH hazards + git diff attack surface)
+agent-cp gate .
+agent-cp gate . --staged
+
+# 3. 360° single-symbol dossier (definitions + 3-hop call tree + state writers + local hazards)
+agent-cp inspect <symbol_name> .
+
+# 4. Pass-through to sub-engines
+agent-cp evolve list-rules
+agent-cp bench --py-baseline mod.py:v1 --py-candidate mod.py:v2 --runs 10
+agent-cp migrate status
 ```
-
-### Option B: Global Plugin (All Workspaces on Your Machine)
-Install into your global Antigravity configuration directory:
-
-```bash
-mkdir -p ~/.gemini/config/plugins
-git clone https://github.com/<your-org>/bug-ray.git ~/.gemini/config/plugins/bug-ray
-```
-*(For local development of this repo, you can also symlink it: `ln -s "$(pwd)" ~/.gemini/config/plugins/bug-ray`.)*
-
-Antigravity automatically discovers `plugin.json` and exposes the `deep-debug` skill immediately without requiring manual config edits.
 
 ---
 
-## Usage Examples
+## Automated 12/12 Self-Verification
 
-Once installed, trigger `deep-debug` naturally or by naming `/deep-debug` — especially while running a fast model like **Helium**:
-
-- **Intermittent / Concurrent Bug Investigation**
-  > *"Use `/deep-debug` on `src/auth/tokenManager.ts` — users occasionally get logged out when multiple API requests fire simultaneously after token expiry."*
-
-- **Silent Data Corruption / Reference Pollution**
-  > *"Run `deep-debug` on `services/pricing/` — cached tenant discounts occasionally leak into subsequent requests with `amount = 0`."*
-
-- **Proactive Deep Bug Audit**
-  > *"Audit `pkg/worker/` with `deep-debug` for hidden race conditions, goroutine/resource leaks, or swallowed errors, and verify any critical finding with a minimal reproduction test."*
-
----
-
-## License
-
-Released under the [MIT License](./LICENSE).
+```bash
+python3 benchmark/run_self_test.py
+```

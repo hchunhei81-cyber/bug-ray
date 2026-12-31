@@ -1,98 +1,93 @@
-# Deep-Bug Archetypes & Language-Specific Traps
+# Cross-Language Deep-Bug Archetypes Dictionary
 
-Load this reference during **Phase 3 (Six-Axis Adversarial State Matrix)** when inspecting concurrency, async workflows, caching layers, or subtle language edge cases.
+Consult this reference during **Phase 3 (Six-Axis Adversarial State Matrix)** of `deep-debug` when auditing concurrency, async state machines, memory lifetimes, or silent data corruption across **Rust, Python, TypeScript/JavaScript, and C/C++**.
 
 ---
 
-## 1. Async State Tearing & Stale Response Overwrite (JS/TS, Python, UI/Backend)
+## 1. Rust: Deadlocks, Async Cancellation Safety & `unsafe` Aliasing
 
-### The Trap
-Function checks or mutates shared state, yields at `await`, and then writes derived state assuming nothing changed while paused.
+### 1.1 Holding Synchronous Lock Guards Across `.await` (Axis 1)
+- **Trap**: Acquiring `std::sync::Mutex::lock()` or `RwLock::write()` and hitting `.await` while the guard is still in lexical scope. When the future yields, the worker thread holds the OS/spin mutex; if another task on the same thread (or cyclic lock order across threads) tries to lock the same mutex, the executor **deadlocks permanently**.
+- **Fix**: Scope the synchronous lock tightly so the guard drops *before* `.await`, or switch to `tokio::sync::Mutex` only when cross-await locking is genuinely required:
+  ```rust
+  let snapshot = {
+      let mut guard = state.lock().expect("poisoned");
+      guard.prepare_batch()
+  }; // <-- guard dropped here before yielding!
+  send_over_network(snapshot).await?;
+  ```
 
-```ts
-// BUG: Out-of-order response tearing + zombie lock
-async loadDocument(docId: string) {
-  this.loading = true;
-  const data = await api.fetchDoc(docId); // <-- Yield window!
-  this.currentDoc = data;                 // Slow Doc A overwrites fast Doc B!
-  this.loading = false;                   // If fetchDoc throws, loading stays true forever!
-}
-```
+### 1.2 `tokio::select!` Async Cancellation Safety (Axis 3 & Axis 6)
+- **Trap**: In `tokio::select!`, when one branch completes, **all losing branches are dropped at their current `.await` point**. If a losing branch read bytes into a local buffer or mutated half of a struct before its second `.await` (e.g., `stream.read_exact(&mut buf)` or multi-step channel drain), dropping the future loses already-consumed data or leaves torn state.
+- **Fix**: Keep `select!` arms cancellation-safe (e.g., `mpsc::Receiver::recv` is cancellation-safe; multi-step async functions are not—spawn them or store progress inside a pinned state struct outside the cancelled future).
 
-### Adversarial Check
-1. User clicks `Doc A` (takes 800ms), then 50ms later clicks `Doc B` (takes 100ms).
-2. `Doc B` renders at 150ms. At 800ms, `Doc A` resolves and **silently overwrites** `this.currentDoc` with stale data.
-3. If `fetchDoc` rejects, `this.loading` is permanently stuck at `true` (missing `try / finally`).
+### 1.3 `unwrap()` Panics & `unsafe` Lifetime/Aliasing Breaches (Axis 2 & Axis 4)
+- **Trap**: Creating two `&mut T` references from raw pointers in `unsafe` (instant UB under stacked/tree borrows) or calling `.unwrap()` on UTF-8 slicing (`&s[0..n]` mid-codepoint) / network payloads.
+- **Fix**: Propagate `Result` via `?`, slice strings via `.char_indices()` / `.get(0..n)`, and encapsulate raw pointers with single-owner RAII wrappers.
 
-### Canonical Fix Pattern
-Use a monotonic request sequence counter or `AbortController`, and always reset transient locks inside `finally`:
+---
 
-```ts
-async loadDocument(docId: string) {
-  const seq = ++this.requestSeq;
-  this.abortController?.abort();
-  const controller = (this.abortController = new AbortController());
-  this.loading = true;
+## 2. Python: Orphan GC Tasks, Shallow-Copy Cache Poisoning & Falsy Traps
+
+### 2.1 GC-Reaped Orphan `asyncio.create_task()` (Axis 5)
+- **Trap**: Calling `asyncio.create_task(coro())` without storing the returned `Task` object. Python's event loop **only keeps weak references** to scheduled tasks! During any `await` inside `coro()`, a routine garbage collection sweep can finalize and destroy the running task mid-flight, silently aborting background flushes, audit logs, or webhook retries.
+- **Fix**: Bind tasks to a strong-reference `set` and discard via completion callback:
+  ```python
+  self._bg_tasks: set[asyncio.Task] = set()
+  task = asyncio.create_task(self._flush_audit(event))
+  self._bg_tasks.add(task)
+  task.add_done_callback(self._bg_tasks.discard)
+  ```
+
+### 2.2 Shallow Copy (`.copy()` / `dict()`) + State Tearing Across Error Paths (Axis 2 & Axis 3)
+- **Trap**: Copying a cached template (`entry = self._cache[key].copy()`) and mutating nested lists/dicts (`entry["permissions"].append("temp_admin")`) mutates the original cached object across all tenants/requests. Worse, mutating `self.balance -= cost` *before* an I/O call without rollback leaves torn in-memory state when I/O raises.
+- **Fix**: Use `copy.deepcopy()` (or immutable tuples/`MappingProxyType`) for nested cached structures, and stage all mutations in a local copy—committing to `self.*` **only after** fallible steps succeed.
+
+### 2.3 Falsy `0` / `""` Swallowed by `or` Fallback (Axis 4)
+- **Trap**: `timeout = user_timeout or 30.0` or `discount = payload.get("discount") or DEFAULT_DISCOUNT`. When a caller legitimately passes `0` (`0` timeout = non-blocking poll; `0` discount = full price) or `""` (empty prefix), Python evaluates `bool(0) == False` and silently substitutes the default!
+- **Fix**: Always test `None` identity explicitly:
+  ```python
+  timeout = 30.0 if user_timeout is None else user_timeout
+  ```
+
+---
+
+## 3. TypeScript / JavaScript: Microtask Races & Stale Overwrites
+
+### 3.1 Out-of-Order Async Response Overwrite ("Slow A Clobbers Fast B") (Axis 1)
+- **Trap**: User switches filter `A` (network takes 600ms) -> 40ms later switches filter `B` (network takes 80ms). `B` resolves at 120ms and renders; `A` resolves at 600ms and overwrites `this.data` with stale `A` payload!
+- **Fix**: Guard every async state setter with a monotonic sequence token (`const seq = ++this.reqSeq`) and `AbortController`:
+  ```ts
+  const seq = ++this.reqSeq;
+  this.aborter?.abort();
+  const aborter = (this.aborter = new AbortController());
   try {
-    const data = await api.fetchDoc(docId, { signal: controller.signal });
-    if (seq !== this.requestSeq) return;
-    this.currentDoc = data;
+    const res = await fetchItems(query, { signal: aborter.signal });
+    if (seq !== this.reqSeq) return; // Discard stale response!
+    this.items = res;
   } finally {
-    if (seq === this.requestSeq) {
-      this.loading = false;
-    }
+    if (seq === this.reqSeq) this.loading = false;
   }
-}
-```
+  ```
+
+### 3.2 `Array.prototype.forEach(async ...)` & Microtask Ordering (Axis 1 & Axis 3)
+- **Trap**: `items.forEach(async (item) => { await save(item); })` launches N parallel unawaited promises, ignores errors, and returns immediately before any `save` completes.
+- **Fix**: Use `for (const item of items) { await save(item); }` for sequential execution, or `await Promise.all(items.map(save))` for bounded parallel execution.
+
+### 3.3 Logical `||` vs Nullish Coalescing `??` & In-Place `.sort()` (Axis 2 & Axis 4)
+- **Trap**: `const offset = query.offset || 20` turns `offset = 0` into `20`. `state.scores.sort()` mutates the array reference in-place **and** sorts numbers lexicographically (`[1, 10, 2]`).
+- **Fix**: Use `query.offset ?? 20` and `[...state.scores].sort((a, b) => a - b)`.
 
 ---
 
-## 2. Check-Then-Act (TOCTOU) Across `await` / I/O
+## 4. C / C++: Memory Lifetimes, Error-Path Leaks & Integer Wrap
 
-### The Trap
-Two concurrent coroutines/requests pass a cache-miss, balance-check, or idempotency check before either writes the lock/record.
+### 4.1 Early-Return Heap/Lock Leaks & Double-Free (Axis 5)
+- **Trap**: Allocating buffers or locking `pthread_mutex_lock(&mu)` and returning early on a validation/I/O error without freeing prior allocations or unlocking `mu`.
+- **Fix**: Centralize C cleanup via single-exit `goto cleanup;` labels (initializing all pointers to `NULL` so `free(ptr)` is always safe) or C++ RAII (`std::unique_ptr`, `std::lock_guard`).
 
-```python
-# BUG: Two concurrent requests both see token=None and refresh twice (invalidating each other)
-async def get_token(self) -> str:
-    if self._token is None or self._is_expired():
-        self._token = await self._fetch_new_token()
-    return self._token
-```
-
-### Canonical Fix Pattern
-Guard the critical section with an `asyncio.Lock` (double-checked locking) or coalesce in-flight promises (Single-Flight pattern storing the pending `Task`/`Promise` synchronously *before* `await`).
-
----
-
-## 3. Shallow Copy & Cache Reference Pollution
-
-### The Trap
-`{ ...obj }`, `Object.assign({}, obj)`, `dict.copy()`, or `list[:]` only copies the outer container. Nested objects/arrays/dicts still point to the exact same memory address.
-
-```python
-# BUG: Mutating nested list poisons DEFAULT_TEMPLATE for all future callers
-config = DEFAULT_TEMPLATE.copy()
-config["headers"]["Authorization"] = user_token  # Mutates DEFAULT_TEMPLATE["headers"]!
-```
-
-### Adversarial Check
-- Trace every dictionary/object returned from an in-memory cache (`Map`, `lru_cache`, module constant, Redux/Zustand/Pinia store).
-- If any caller mutates nested keys or calls `.sort()`, `.reverse()`, `.splice()`, `.push()` on a nested field, all subsequent cache hits receive corrupted or cross-tenant data!
-
----
-
-## 4. Python & JS Runtime Landmines
-
-| Language | Pattern | Hidden Failure |
-| :--- | :--- | :--- |
-| **Python** | `asyncio.create_task(coro())` without saving return value | Event loop holds only a **weak reference**; garbage collector can destroy the task mid-await, and unhandled exceptions vanish or print late warnings. Store in `tasks = set(); t = create_task(...); tasks.add(t); t.add_done_callback(tasks.discard)`. |
-| **Python** | `def add(item, bucket=[]):` | Default `[]` is shared across every call that omits `bucket`. Use `bucket: list | None = None`. |
-| **Python** | `val = timeout or 30` | When caller passes `timeout=0` (meaning non-blocking), `0 or 30` evaluates to `30`! Use `30 if timeout is None else timeout`. |
-| **Python** | Late-binding closure `[lambda: x for x in items]` or `for x in items: tasks.append(run(lambda: x))` | All lambdas capture the final loop value of `x`. Bind via `lambda x=x: x`. |
-| **JS / TS** | `items.forEach(async (item) => { await save(item); })` | `forEach` ignores returned Promises: outer function returns *before* `save` finishes, all iterations race in parallel, and rejections become `UnhandledPromiseRejection`. Use `for (const item of items)` or `await Promise.all(items.map(...))`. |
-| **JS / TS** | `const port = opts.port \|\| 8080; const offset = req.offset \|\| 10;` | `0 \|\| 10` evaluates to `10` (and `"" \|\| "fallback"` overrides empty string). Always use nullish coalescing `??` when `0`, `false`, or `""` are domain-valid. |
-| **JS / TS** | `[10, 2, 1].sort()` | Default `.sort()` coerces numbers to UTF-16 strings (`[1, 10, 2]`) **and** mutates the array in-place! Use `toSorted((a, b) => a - b)` or `[...arr].sort((a, b) => a - b)`. |
-| **Go** | `defer file.Close()` or `defer mu.Unlock()` inside a `for` loop | `defer` runs on *function* exit, not loop iteration exit — holding locks across iterations (deadlock) or leaking FDs until OOM/EMFILE. Wrap loop body in a helper function. |
-| **Go** | Returning typed `nil` pointer as `error` interface (`var p *MyErr = nil; return p`) | An interface holding `(type=*MyErr, val=nil)` is **`!= nil`**! Downstream `if err != nil` triggers false failure path. Return literal `nil`. |
-| **Rust** | Holding `std::sync::MutexGuard` or `RefCell::borrow_mut` across `.await` | Deadlocks worker thread or panics at runtime on re-entrant borrow. Scope guard in `{ ... }` block so it drops before `.await`. |
+### 4.2 Dangling Stack Pointers, Use-After-`realloc` & Signed/Size Wrap (Axis 2 & Axis 4)
+- **Trap**:
+  1. Saving an interior pointer `Elem *p = &vec[0];` before calling `realloc` / `std::vector::push_back`, which relocates the buffer and turns `p` into a use-after-free dangling pointer.
+  2. Computing `malloc(count * sizeof(Item))` where `count * sizeof(Item)` overflows `size_t` / `uint32_t`, allocating a tiny buffer followed by heap corruption.
+- **Fix**: Store indices instead of interior pointers across resizes, use `calloc(count, sizeof(Item))` or check `if (count > SIZE_MAX / sizeof(Item)) return ERR_OVERFLOW;`, and assign `ptr = NULL` only after verifying `realloc` succeeded (`void *tmp = realloc(ptr, new_sz); if (!tmp) return -1; ptr = tmp;`).
