@@ -1,7 +1,7 @@
 # Proof-Driven Agent Engineering Skills Suite — Control Plane v2.0 (`agent-engineering-skills`)
 
 > **Turn Fast/Lightweight Coding Agents into Proof-Driven Senior Engineers.**  
-> **7 Production Engineering Skills** + **SQLite/FTS5 Call-Graph Atlas** + **Self-Evolving Rule Engine** + **CI & Local Hooks Guardrails** · 100% Python 3.8+ Standard Library (`0` `pip` packages) · Compatible with **Claude Code**, **Cursor**, **Windsurf**, and **Google Antigravity**.
+> **8 Production Engineering Skills** (`control-plane` + 7 specialized protocols) + **One-Click Installer (`install.sh`)** + **Unified CLI (`agent-cp`)** + **SQLite/FTS5 Call-Graph Atlas** + **Self-Evolving Rule Engine** + **CI & Local Hooks Guardrails** · 100% Python 3.8+ Standard Library (`0` `pip` packages) · Compatible with **Claude Code**, **Cursor**, **Windsurf**, and **Google Antigravity**.
 
 ---
 
@@ -18,6 +18,7 @@ Prompt-only guidelines degrade rapidly under long contexts or fast models. **Con
 | 5 | **[`symbol-atlas`](./skills/symbol-atlas/SKILL.md)** | **Index Once (`mtime+size`), Query Callers/Callees/State Writers Structurally** | `symbol_atlas.py` (`sqlite3` + FTS5 `.agent-atlas.db` incremental graph) | Token-burning blind `grep` sweeps that miss 3-hop call chains and shared-state mutation sites |
 | 6 | **[`red-team-reviewer`](./skills/red-team-reviewer/SKILL.md)** | **Zero Trust in Author Claims; Survive 3 Live `/tmp` Sabotage Rounds** | `diff_attack_surface.py` (extracts diff signatures, inputs, `await` yields & state writes) | Polite "LGTM" reviews that miss race windows, falsy boundaries, and partial-failure state tearing |
 | 7 | **[`skill-evolver`](./skills/skill-evolver/SKILL.md)** | **Crystallize Every Bug Fix into a TP/FP-Verified Static Rule** | `evolve_rule.py` (positive/negative sample gate -> hot-plugs `custom_rules.json` + `bug-archetypes.md`) | Fixing the same class of production bug repeatedly without institutionalizing static detection |
+| 8 | **[`control-plane`](./skills/control-plane/SKILL.md)** | **One Command (`agent-cp`) to Orchestrate the Entire Suite** | `control_plane.py` (`audit` / `gate` / `inspect` + pass-through `evolve` / `bench` / `migrate`) | Running 7 disconnected scripts manually during complex debugging, refactors, or PR checks |
 
 ### DevSecOps Automation Infrastructure
 - **GitHub Actions PR Gate**: [`.github/workflows/agent-xray-gate.yml`](./.github/workflows/agent-xray-gate.yml) blocks PRs introducing circular dependencies or unexempted `HIGH` hazard primitives on changed files and posts a Markdown attack-surface summary.
@@ -78,43 +79,33 @@ agent-engineering-skills/
 
 ---
 
-## Global Installation (All 7 Skills)
+## One-Click Installation (All 8 Skills + `agent-cp` CLI)
 
-### Claude Code (`~/.claude/skills/` + Hooks)
+### Remote One-Click Install (Recommended)
+Automatically downloads the suite, mounts all **8 skills** across **Claude Code, Cursor, Google Antigravity, Windsurf, and `~/.agents/skills/`**, and registers the global `agent-cp` CLI command in `~/.local/bin/agent-cp`:
+
 ```bash
-mkdir -p ~/.claude/skills
-for s in deep-debug arch-guard perf-xray safe-migrator symbol-atlas red-team-reviewer skill-evolver; do
-  ln -snf "$(pwd)/skills/$s" "$HOME/.claude/skills/$s"
-done
-# Optional: merge hooks/claude-code-settings.example.json into ~/.claude/settings.json
+curl -fsSL https://raw.githubusercontent.com/hchunhei81-cyber/agent-engineering-skills/main/install.sh | bash
 ```
 
-### Cursor (`~/.cursor/skills/`)
+With optional Claude Code hooks or project-level Cursor rules:
 ```bash
-mkdir -p ~/.cursor/skills
-for s in deep-debug arch-guard perf-xray safe-migrator symbol-atlas red-team-reviewer skill-evolver; do
-  ln -snf "$(pwd)/skills/$s" "$HOME/.cursor/skills/$s"
-done
+curl -fsSL https://raw.githubusercontent.com/hchunhei81-cyber/agent-engineering-skills/main/install.sh | bash -s -- --with-hooks --project-rules
 ```
 
-### Windsurf & Google Antigravity
+To uninstall cleanly:
 ```bash
-# Windsurf
-mkdir -p ~/.codeium/windsurf/skills
-for s in deep-debug arch-guard perf-xray safe-migrator symbol-atlas red-team-reviewer skill-evolver; do
-  ln -snf "$(pwd)/skills/$s" "$HOME/.codeium/windsurf/skills/$s"
-done
+curl -fsSL https://raw.githubusercontent.com/hchunhei81-cyber/agent-engineering-skills/main/install.sh | bash -s -- --uninstall
+```
 
-# Google Antigravity
-mkdir -p ~/.gemini/config/skills
-for s in deep-debug arch-guard perf-xray safe-migrator symbol-atlas red-team-reviewer skill-evolver; do
-  ln -snf "$(pwd)/skills/$s" "$HOME/.gemini/config/skills/$s"
-done
+### Local Repo Install
+```bash
+./install.sh
 ```
 
 ---
 
-## Automated 10/10 Self-Verification
+## Automated 12/12 Self-Verification
 
 ```bash
 python3 benchmark/run_self_test.py
