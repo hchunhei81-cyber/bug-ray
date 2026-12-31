@@ -36,6 +36,12 @@ Run the matching baseline command:
 
 Based on the user's task intent, chain the exact sub-protocols in order:
 
+0. **Full-Repo Deep Audit / Health Check Pipeline (Read-Only)**:
+   `agent-cp audit` is **ONLY your starting radar, NEVER your final report**. Immediately activate `deep-debug` (`READ_ONLY_AUDIT_MODE`) + `arch-guard` and enforce **Deep Boundary Penetration**:
+   - **Never stop at tool summaries**: Manually audit **every core language layer** in the repo (Rust, Java/Kotlin, Swift, Python, TS/JS, Go, C/C++), especially directories/extensions with few or zero static scanner hits.
+   - **Penetrate all 4 blind zones**: (1) Diff **field-by-field serialization vs deserialization** across every IPC/JSON/FFI/JNI bridge; (2) Trace inside queued closures (`execute`/`spawn`/`async`) for **False-Positive ACKs** and **Stale Late Execution** across reconnect/world-switch without `epoch`/`generation` fencing; (3) Prove whether **silent fallbacks** (`unwrap_or_default`, `catch -> default`, `??`) corrupt downstream state; (4) Check **feature-flagged / half-wired UI or protocol paths** for dangling bridges and hardcoded version drift.
+   - **Quota**: Deliver **$\ge 5$ orthogonal deep findings** graded `Critical / High / Medium`, each with an exact `Sender (file:line) -> Boundary/Queue -> Receiver/Sink (file:line)` trace.
+
 1. **Bug Investigation / Fix Pipeline**:
    `symbol-atlas` (`agent-cp inspect`) → `deep-debug` (RED repro test before edit → surgical fix → GREEN verify) → `red-team-reviewer` (3 hostile `/tmp` attack rounds) → *ask user whether to crystallize the lesson via `agent-cp evolve`*.
 2. **Refactoring / Architecture Pipeline**:
