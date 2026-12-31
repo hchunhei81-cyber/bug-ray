@@ -1,0 +1,12 @@
+{
+  "name": "bug-ray",
+  "displayName": "Bug-Ray",
+  "version": "0.1.0",
+  "description": "Empowers fast, lightweight models with heavy-reasoning debugging rigor — uncovering race conditions, async state tearing, silent failures, reference pollution, and resource leaks via zero-dependency X-Ray scanners and mandatory Red-to-Green proof gates.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Use /deep-debug to scan this project for hidden race conditions, silent failures, and state mutations",
+    "Run a deep-debug X-Ray on this module and prove any subtle edge-case or async bug with a failing test",
+    "Investigate why this intermittent bug happens under concurrent load using deep-debug"
+  ]
+}
