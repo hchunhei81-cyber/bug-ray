@@ -9,7 +9,7 @@
 
 set -euo pipefail
 
-DEFAULT_REPO="hchunhei81-cyber/agent-engineering-skills"
+DEFAULT_REPO="hchunhei81-cyber/bug-ray"
 DEFAULT_BRANCH="main"
 REPO="${AGENT_SKILLS_REPO:-$DEFAULT_REPO}"
 BRANCH="${AGENT_SKILLS_BRANCH:-$DEFAULT_BRANCH}"
@@ -178,8 +178,12 @@ PY
     rm -rf "$INSTALL_DIR"
   fi
   mv "$TMP_DIR/repo" "$INSTALL_DIR"
-  SOURCE_ROOT="$INSTALL_DIR"
-  log_ok "Installed suite to $INSTALL_DIR"
+  if [ -d "$INSTALL_DIR/agent-engineering-skills/skills" ]; then
+    SOURCE_ROOT="$INSTALL_DIR/agent-engineering-skills"
+  else
+    SOURCE_ROOT="$INSTALL_DIR"
+  fi
+  log_ok "Installed suite to $SOURCE_ROOT"
 fi
 
 # Ensure executable bits on scripts & CLI wrapper
