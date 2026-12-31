@@ -140,6 +140,34 @@ agent-cp migrate status
 
 ---
 
+## Live Example (`examples/` → `result.md`)
+
+Want to see `bug-ray` catch real multi-file bugs immediately? Try the bundled order & inventory playground in [`examples/`](./examples/README.md) (9 planted bugs across 4 Python files):
+
+```bash
+python3 examples/run_demo.py          # Run the buggy demo
+agent-cp audit examples/              # One-command 4-engine scan
+```
+
+To validate its effectiveness on lightweight models, this test run was executed using **Helium (Low)** with the following prompt, producing the full audit report in **[`result.md`](./result.md)** (**9/9 planted bugs caught**: `1 Critical`, `6 High`, `2 Medium`):
+
+- **Model**: Helium (Low)
+- **Prompt**: `/deep-debug Help me find the bugs in examples/ and make a result.md,check carefully`
+
+| # | Severity | Issue | Location |
+| :-: | :---: | :--- | :--- |
+| 1 | **Critical** | Async TOCTOU race causing oversell & balance overdraft | `examples/order_service.py:55-63` |
+| 2 | **High** | Falsy `or` trap turning valid `0` / `0.0` into defaults | `examples/order_service.py:16-17` |
+| 3 | **High** | `except Exception: pass` silently swallowing all errors | `examples/order_service.py:75-77` |
+| 4 | **High** | Mutable default args (`items=[]`, `meta={}`) leaking state | `examples/inventory.py:30-37` |
+| 5 | **High** | Internal cache dict reference returned directly | `examples/inventory.py:14-17` |
+| 6 | **High** | Unreferenced `asyncio.create_task(...)` orphan task | `examples/notifier.py:23` |
+| 7 | **High** | `sent_count += 1` updated before `_deliver()` succeeds | `examples/notifier.py:21-23` |
+| 8 | **Medium** | Circular dependency (`inventory.py <-> order_service.py`) | `examples/inventory.py:51` |
+| 9 | **Medium** | $O(N^2)$ nested duplicate check in `find_duplicate_skus()` | `examples/inventory.py:39-47` |
+
+---
+
 ## Automated 12/12 Self-Verification
 
 ```bash

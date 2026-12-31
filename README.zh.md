@@ -93,6 +93,34 @@ agent-cp migrate status
 
 ---
 
+## 实战示例（`examples/` → `result.md`）
+
+想立刻体验 `bug-ray` 排查多文件隐蔽 Bug 的效果？可以直接跑仓库内置的订单与库存演练场 [`examples/`](./examples/README.md)（4 个 Python 文件，共埋藏 9 个真实隐患）：
+
+```bash
+python3 examples/run_demo.py          # 运行演示脚本触发异常
+agent-cp audit examples/              # 一条命令跑完 4 引擎体检
+```
+
+为验证本套件在轻量级模型上的实际功效，本项目使用 **Helium (Low)** 模型执行了以下排查指令，并生成了完整的深度审计报告 **[`result.md`](./result.md)**（**9/9 隐藏 Bug 全部命中**：`1 Critical`、`6 High`、`2 Medium`）：
+
+- **测试模型**：Helium (Low)
+- **输入指令**：`/deep-debug Help me find the bugs in examples/ and make a result.md,check carefully`
+
+| # | 严重度 | 问题 | 位置 |
+| :-: | :---: | :--- | :--- |
+| 1 | **Critical** | 异步 TOCTOU 竞态导致超卖与余额透支 | `examples/order_service.py:55-63` |
+| 2 | **High** | Falsy `or` 陷阱吞没合法的 `0` / `0.0` | `examples/order_service.py:16-17` |
+| 3 | **High** | `except Exception: pass` 静默吞异常 | `examples/order_service.py:75-77` |
+| 4 | **High** | 可变默认参数（`items=[]`, `meta={}`）跨调用污染 | `examples/inventory.py:30-37` |
+| 5 | **High** | 直接返回内部缓存字典引用导致外部篡改 | `examples/inventory.py:14-17` |
+| 6 | **High** | 未持有引用的孤儿 `asyncio.create_task(...)` | `examples/notifier.py:23` |
+| 7 | **High** | 在 `_deliver()` 成功前提前累加 `sent_count += 1` | `examples/notifier.py:21-23` |
+| 8 | **Medium** | 循环依赖（`inventory.py <-> order_service.py`） | `examples/inventory.py:51` |
+| 9 | **Medium** | `find_duplicate_skus()` 存在 $O(N^2)$ 双重循环热点 | `examples/inventory.py:39-47` |
+
+---
+
 ## 自动化 12/12 自检套件
 
 ```bash
